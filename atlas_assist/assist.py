@@ -1,16 +1,16 @@
 """Offline project tools. Start with Python 3.10+ and a trusted source checkout."""
 import argparse
-from collections import Counter
 import hashlib
 import json
 import math
-from pathlib import Path
 import re
 import sys
+from collections import Counter
+from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import domain  # noqa: E402
+import domain
 
 PROFILE = json.loads((HERE / "project.json").read_text(encoding="utf-8"))
 ROOT = HERE.parent
@@ -77,9 +77,10 @@ def checked(value, spec, path="input"):
             raise ValueError(f"Invalid length at {path}")
         if kind == "array":
             return [checked(v, spec["items"], f"{path}[{i}]") for i, v in enumerate(value)]
-    if kind in ("integer", "number"):
-        if not spec.get("minimum", -math.inf) <= value <= spec.get("maximum", math.inf):
-            raise ValueError(f"Value out of range at {path}")
+    if kind in ("integer", "number") and not (
+        spec.get("minimum", -math.inf) <= value <= spec.get("maximum", math.inf)
+    ):
+        raise ValueError(f"Value out of range at {path}")
     return value
 
 
@@ -119,21 +120,30 @@ def passages(root, name):
         yield name, digest, index - len(block) + 1, index, "\n".join(block)
 
 
+def read_source(root, name):
+    """Reject the whole source if it cannot be read safely."""
+    try:
+        return list(passages(root, name))
+    except (OSError, ValueError, RuntimeError):
+        return None
+
+
 def search(query, limit=4, *, root=ROOT, sources=None):
-    stop = set("a an and are can do does for from how i in is it of on or the to what where with".split())
+    stop = {"a", "an", "and", "are", "can", "do", "does", "for", "from", "how", "i", "in", "is", "it", "of", "on", "or", "the", "to", "what", "where", "with"}
     terms = set(tokens(query)) - stop
     if not terms:
         raise ValueError("Include a subject or identifier")
     rows, unavailable, frequency = [], [], Counter()
     for name in PROFILE["sources"] if sources is None else sources:
-        try:
-            for row in passages(root, name):
-                counts = Counter(tokens(row[-1]))
-                if counts:
-                    frequency.update(counts.keys())
-                    rows.append((row, counts))
-        except (OSError, ValueError, RuntimeError):
+        document = read_source(root, name)
+        if document is None:
             unavailable.append(name)
+            continue
+        for row in document:
+            counts = Counter(tokens(row[-1]))
+            if counts:
+                frequency.update(counts.keys())
+                rows.append((row, counts))
 
     # BM25 over short passages. Scores are relevance weights, never confidence.
     mean = sum(c.total() for _, c in rows) / max(1, len(rows))
@@ -256,7 +266,7 @@ def serve(stream):
             else:
                 try:
                     response = server.reply(request)
-                except Exception:
+                except (ArithmeticError, LookupError, OSError, RuntimeError, TypeError, ValueError):
                     response = error(-32603, "Tool failed", request.get("id") if isinstance(request, dict) else None)
         if response is not None:
             print(dumps(response), flush=True)

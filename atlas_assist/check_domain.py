@@ -1,6 +1,6 @@
 import unittest
 
-from domain import analyse, EXAMPLE
+from domain import EXAMPLE, analyse
 
 
 class FormatTests(unittest.TestCase):
