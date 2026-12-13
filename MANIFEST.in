@@ -7,3 +7,6 @@ recursive-include tests *.py
 recursive-include tests *.rst
 recursive-include tests *.txt
 recursive-include tests *.md
+
+# Include the optional fork tools in source archives only.
+recursive-include atlas_assist *.md *.json *.py

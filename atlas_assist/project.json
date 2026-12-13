@@ -1,0 +1,10 @@
+{
+  "project": "readme_renderer",
+  "sources": [
+    "README.rst",
+    "CHANGES.rst",
+    "readme_renderer/rst.py",
+    "readme_renderer/__main__.py"
+  ],
+  "sample_query": "content type"
+}
