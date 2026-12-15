@@ -9,4 +9,5 @@ recursive-include tests *.txt
 recursive-include tests *.md
 
 # Include the optional fork tools in source archives only.
+include LEARNING.md
 recursive-include atlas_assist *.md *.json *.py
