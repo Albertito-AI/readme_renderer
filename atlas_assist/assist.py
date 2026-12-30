@@ -323,23 +323,34 @@ def _score(candidates, terms, limit, frequency, size, total):
     return tuple(best), tuple(i for i in range(len(terms)) if i not in frequency)
 
 
+_STOP_WORDS = frozenset({
+    "a", "an", "and", "are", "can", "do", "does", "for", "from", "how", "i",
+    "in", "is", "it", "of", "on", "or", "the", "to", "what", "where", "with",
+})
+
+
 def _query_terms(query):
-    stop = set(
-        "a an and are can do does for from how i in is it of on or the to what where with".split()
-    )
-    terms = sorted(set(tokens(query)) - stop)
+    terms = sorted(set(tokens(query)) - _STOP_WORDS)
     if not terms:
         raise ValueError("Include a subject or identifier")
     return terms
 
 
+def _try_source(root, name):
+    try:
+        return _read_source(root, name)
+    except (OSError, ValueError, RuntimeError):
+        return None
+
+
 def _snapshot(root, sources):
     documents, unavailable = [], []
     for name in PROFILE["sources"] if sources is None else sources:
-        try:
-            documents.append(_read_source(root, name))
-        except (OSError, ValueError, RuntimeError):
+        source = _try_source(root, name)
+        if source is None:
             unavailable.append(name)
+        else:
+            documents.append(source)
 
     # Recheck every path and every byte, even for the same query and file size.
     identity = [(str(name), digest) for name, digest, _ in documents]
@@ -368,7 +379,7 @@ def search(query, limit=4, *, root=ROOT, sources=None):
 
 
 def search_many(queries, limit=4, *, root=ROOT, sources=None):
-    """Answer 1–128 questions against one freshly read snapshot per batch.
+    """Answer 1 to 128 questions against one freshly read snapshot per batch.
 
     Each approved source is revalidated and hashed when the batch starts. Every
     answer uses those same bytes, even if a file changes between questions. Files
