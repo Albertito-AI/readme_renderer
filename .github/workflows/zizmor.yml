@@ -10,6 +10,7 @@ permissions: {}
 
 jobs:
   zizmor:
+    timeout-minutes: 30
     name: Run zizmor 🌈
     runs-on: ubuntu-latest
     permissions:
