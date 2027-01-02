@@ -1,4 +1,4 @@
-include LICENSE README.rst CHANGES.rst
+include LICENSE README.rst CHANGES.rst REPRODUCE.md
 include tox.ini
 include readme_renderer/py.typed
 
